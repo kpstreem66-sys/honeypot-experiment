@@ -4,17 +4,31 @@ import json
 
 app = Flask(__name__)
 
+
 def log_hit(extra=""):
+    if request.path == "/wp-login.php":
+        # Never persist submitted passwords, even for this decoy login.
+        form_data = request.form.to_dict()
+        if form_data:
+            if "pwd" in form_data:
+                form_data["pwd"] = "[REDACTED]"
+            data = form_data
+        else:
+            data = "[redacted login body]"
+    else:
+        data = request.form.to_dict() or request.get_data(as_text=True)[:300]
+
     entry = {
         "time": datetime.utcnow().isoformat() + "Z",
         "ip": request.headers.get("X-Forwarded-For", request.remote_addr),
         "method": request.method,
         "path": request.path,
         "user_agent": request.headers.get("User-Agent", ""),
-        "data": request.form.to_dict() or request.get_data(as_text=True)[:300],
+        "data": data,
         "note": extra
     }
     print("HONEYPOT_HIT:", json.dumps(entry), flush=True)
+
 
 @app.route("/")
 def index():
@@ -29,6 +43,7 @@ def index():
       <button type="submit">Login</button>
     </form>
     """
+
 
 @app.route("/.env")
 def fake_env():
@@ -50,13 +65,33 @@ ADMIN_ENDPOINT=/api/v1/cluster/exec
 """
     return Response(fake_secrets, status=200, mimetype="text/plain")
 
+
 @app.route("/api/v1/cluster/exec", methods=["GET", "POST"])
 @app.route("/api/v1/status", methods=["GET", "POST"])
 def fake_api():
     log_hit("BOT PROBED DECOY GPU API ENDPOINT!")
     return Response('{"status": "ok", "gpu": "NVIDIA B200", "auth": "invalid_signature"}\n', status=403, mimetype="application/json")
 
+
 @app.route("/wp-login.php", methods=["GET", "POST"])
+def login_trap():
+    user = request.form.get("log", "")
+    pw = request.form.get("pwd", "")
+    log_hit("Login attempt")
+
+    if user == "root" and pw == "987654321":
+        log_hit("BOT CRACKED LOGIN! Serving fake Blackwell console")
+        return """
+        <h2>NVIDIA B200 Cluster - Root Shell</h2>
+        <pre>GPU 0: NVIDIA B200 (184320 MiB) | Driver: 570.86.15 | CUDA: 12.8</pre>
+        <form action="/api/v1/cluster/exec" method="POST">
+          Command: <input name="cmd" size="40" placeholder="nvidia-smi">
+          <button type="submit">Run</button>
+        </form>
+        """
+    return Response("Invalid credentials or access denied.\n", status=401)
+
+
 @app.route("/admin", methods=["GET", "POST"])
 @app.route("/.git/config")
 @app.route("/phpmyadmin")
@@ -64,10 +99,12 @@ def trap():
     log_hit("Triggered trap path")
     return Response("Invalid credentials or access denied.\n", status=401)
 
+
 @app.route("/<path:anything>", methods=["GET", "POST", "PUT", "DELETE"])
 def catch_all(anything):
     log_hit("Scanner probing random path")
     return Response("Not Found", status=404)
+
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=10000)
