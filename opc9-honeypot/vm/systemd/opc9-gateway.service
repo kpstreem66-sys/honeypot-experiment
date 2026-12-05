@@ -1,0 +1,21 @@
+[Unit]
+Description=OPC-9 logging gateway + dashboard
+After=network-online.target docker.service
+
+[Service]
+User=opc9
+WorkingDirectory=/opt/opc9/vm/gateway
+EnvironmentFile=/etc/opc9/gateway.env
+ExecStart=/opt/opc9/venv/bin/python app.py
+Restart=always
+RestartSec=3
+UMask=0027
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/opt/opc9/data
+RestrictAddressFamilies=AF_INET AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,12 @@
+[Unit]
+Description=OPC-9 sandbox egress firewall
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/opc9/vm/scripts/firewall.sh
+
+[Install]
+WantedBy=multi-user.target

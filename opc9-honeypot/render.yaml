@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: opc9-site
+    runtime: python
+    rootDir: website
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 30
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: TERMINAL_URL        # e.g. https://term.example.com/
+        sync: false
+      - key: GATEWAY_INGEST_URL  # e.g. https://term.example.com/ingest/web
+        sync: false
+      - key: INGEST_KEY          # same value as INGEST_KEY in /etc/opc9/gateway.env
+        sync: false
+      - key: SITE_URL            # e.g. https://opc9-site.onrender.com
+        sync: false

@@ -1,0 +1,9 @@
+[Unit]
+Description=Rebuild OPC-9 sandbox image with latest Ubuntu updates
+After=docker.service
+
+[Service]
+Type=oneshot
+User=opc9
+SupplementaryGroups=docker
+ExecStart=/opt/opc9/vm/scripts/reset.sh --rebuild

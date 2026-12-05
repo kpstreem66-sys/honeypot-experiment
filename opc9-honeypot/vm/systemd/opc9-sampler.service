@@ -1,0 +1,21 @@
+[Unit]
+Description=OPC-9 sandbox resource sampler
+After=docker.service
+Requires=docker.service
+
+[Service]
+User=opc9
+SupplementaryGroups=docker
+WorkingDirectory=/opt/opc9/vm/gateway
+Environment=DB_PATH=/opt/opc9/data/opc9.db
+ExecStart=/opt/opc9/venv/bin/python sampler.py
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/opt/opc9/data
+
+[Install]
+WantedBy=multi-user.target

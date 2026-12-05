@@ -1,0 +1,65 @@
+# One shared, disposable sandbox. No ports are published: only the host gateway
+# reaches ttyd, over the private bridge at 172.30.0.10:7681.
+name: opc9
+
+services:
+  sandbox:
+    build: ./sandbox
+    image: opc9-sandbox:latest
+    container_name: opc9-sandbox
+    hostname: opc9
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 3s
+    networks:
+      sandbox_net:
+        ipv4_address: 172.30.0.10
+
+    # --- isolation / hardening (defence in depth, not a guarantee) ---
+    privileged: false
+    read_only: true                 # image is immutable; writable areas are capped tmpfs mounts below
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, FSETID, KILL, SETGID, SETUID]
+    security_opt:
+      - no-new-privileges:true
+    # NO docker.sock, NO host bind mounts, NO devices.
+
+    # --- resource limits ---
+    cpus: 1.0
+    mem_limit: 768m
+    memswap_limit: 768m             # no swap
+    pids_limit: 256
+    ulimits:
+      nofile: { soft: 1024, hard: 2048 }
+      core: 0
+
+    # Writable, size-capped, wiped on every restart (tmpfs counts toward mem_limit).
+    tmpfs:
+      - /root:size=64m,mode=0700,nosuid,nodev
+      - /tmp:size=128m,mode=1777,nosuid,nodev
+      - /var/tmp:size=32m,mode=1777,nosuid,nodev
+      - /home:size=32m,nosuid,nodev
+      - /srv:size=32m,nosuid,nodev
+      - /var/log:size=32m,nosuid,nodev
+      - /run:size=16m,nosuid,nodev
+
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "2" }
+
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -x ttyd >/dev/null"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+
+networks:
+  sandbox_net:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: opc9br0
+      com.docker.network.bridge.enable_ip_masquerade: "false"   # no NAT => no route to the internet
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+          gateway: 172.30.0.1
