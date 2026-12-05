@@ -20,8 +20,9 @@ def log_hit(extra=""):
 def index():
     log_hit("Visited landing page")
     return """
-    <h2>NVIDIA Blackwell B200 Cluster - Admin Portal</h2>
+    <h2>NVIDIA Blackwell B200 Cluster - Internal Control Node</h2>
     <p>GPU 0: NVIDIA B200 (184320 MiB VRAM) - ONLINE</p>
+    <p>Status: Production API Active (<a href="/api/v1/status">/api/v1/status</a>)</p>
     <form action="/wp-login.php" method="POST">
       User: <input name="log"><br>
       Pass: <input name="pwd" type="password"><br>
@@ -29,10 +30,36 @@ def index():
     </form>
     """
 
+@app.route("/.env")
+def fake_env():
+    log_hit("BOT GRABBED FAKE .ENV FILE!")
+    fake_secrets = """APP_NAME=NVIDIA_Blackwell_Cluster_Prod
+APP_ENV=production
+APP_DEBUG=true
+DB_CONNECTION=mysql
+DB_HOST=10.0.4.88
+DB_PORT=3306
+DB_DATABASE=gpu_billing_prod
+DB_USERNAME=cluster_admin
+DB_PASSWORD=B200_SuperSecret_2026!
+AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE
+AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
+OPENAI_API_KEY=sk-proj-99887766554433221100aabbccddeeff0011223344556677
+NVIDIA_NGC_API_KEY=nvapi-FakeBlackwellToken99887766554433221100
+ADMIN_ENDPOINT=/api/v1/cluster/exec
+"""
+    return Response(fake_secrets, status=200, mimetype="text/plain")
+
+@app.route("/api/v1/cluster/exec", methods=["GET", "POST"])
+@app.route("/api/v1/status", methods=["GET", "POST"])
+def fake_api():
+    log_hit("BOT PROBED DECOY GPU API ENDPOINT!")
+    return Response('{"status": "ok", "gpu": "NVIDIA B200", "auth": "invalid_signature"}\n', status=403, mimetype="application/json")
+
 @app.route("/wp-login.php", methods=["GET", "POST"])
 @app.route("/admin", methods=["GET", "POST"])
-@app.route("/.env")
 @app.route("/.git/config")
+@app.route("/phpmyadmin")
 def trap():
     log_hit("Triggered trap path")
     return Response("Invalid credentials or access denied.\n", status=401)
