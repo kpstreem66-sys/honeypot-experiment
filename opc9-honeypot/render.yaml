@@ -2,9 +2,9 @@ services:
   - type: web
     name: opc9-site
     runtime: python
-    rootDir: website
+    rootDir: opc9-honeypot/website
     plan: free
-    buildCommand: pip install -r website/requirements.txt
+    buildCommand: pip install -r requirements.txt
     startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 30
     healthCheckPath: /healthz
     envVars:
